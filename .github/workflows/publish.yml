@@ -14,12 +14,29 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Bump Version pushes the tag with GITHUB_TOKEN, and such pushes never
+    # trigger workflows, so this cannot listen on `push: tags`. Only run when
+    # the bump actually succeeded.
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           ref: main
+
+      - name: Checkout release tag
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          TAG=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          if [ -z "$TAG" ]; then
+            echo "No release tag found" >&2
+            exit 1
+          fi
+          echo "Publishing from $TAG"
+          git checkout --detach "$TAG"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

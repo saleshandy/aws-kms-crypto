@@ -23,6 +23,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
@@ -35,9 +36,30 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Bump patch version
+      # main is protected (changes must go through a PR), so the bot cannot push
+      # the bump commit. The version is therefore derived from what is actually
+      # published on npm rather than from package.json on main, and only the tag
+      # is pushed. package.json on main intentionally stays behind npm.
+      - name: Resolve next version
+        id: next
         run: |
-          npm version patch -m "chore: bump version to %s [skip ci]"
+          set -euo pipefail
+          NAME=$(node -p "require('./package.json').name")
+          CURRENT=$(npm view "$NAME" version 2>/dev/null || true)
+          if [ -z "$CURRENT" ]; then
+            CURRENT=$(node -p "require('./package.json').version")
+          fi
+          NEXT=$(node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);console.log(`${a}.${b}.${c+1}`)' "$CURRENT")
+          # Skip versions whose tag already exists (e.g. from a half-failed run).
+          while git rev-parse -q --verify "refs/tags/v$NEXT" >/dev/null; do
+            NEXT=$(node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);console.log(`${a}.${b}.${c+1}`)' "$NEXT")
+          done
+          echo "Published: ${CURRENT} -> releasing: ${NEXT}"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
 
-      - name: Push version bump
-        run: git push origin main --follow-tags
+      - name: Create version commit and tag
+        run: |
+          npm version "${{ steps.next.outputs.version }}" -m "chore: bump version to %s [skip ci]"
+
+      - name: Push tag
+        run: git push origin "v${{ steps.next.outputs.version }}"
