@@ -13,6 +13,11 @@
     // Types should go into this directory.
     // Removing this would place the .d.ts files
     // next to the .js files
-    "outDir": "dist"
+    "outDir": "dist",
+    // Without this, tsc type-checks every .d.ts in node_modules. aws-sdk's
+    // declarations reference Buffer, @types/node is not installed, and tsc
+    // exits 2 with ~136 errors — which would fail `npm run build` in CI and
+    // block prepublishOnly, even though the declarations emit correctly.
+    "skipLibCheck": true
   }
 }
