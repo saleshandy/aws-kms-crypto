@@ -1,6 +1,6 @@
 {
   "name": "@saleshandy/aws-kms-crypto",
-  "version": "1.0.0",
+  "version": "1.0.7",
   "description": "Package that lets you integrate AWS KMS seamlessly in your javascript project",
   "main": "index.js",
   "contributors": [
