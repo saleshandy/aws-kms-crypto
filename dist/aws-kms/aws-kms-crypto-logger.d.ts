@@ -30,6 +30,11 @@ export class AWSKMSValidatorAndLogger extends AWSKMSCrypto {
         reason: any;
         userRole: any;
     }): Promise<any>;
+    chunkByBytes(text: any, maxBytes: any): string[];
+    validateCipherText(tokenPayload: any): boolean;
+    prepareDecryptResponse(cipherTextForFirstHalfOfAccessToken: any, cipherTextForRemainingTokenPayload: any): string;
+    splitCipherTextByJoiner(cipherText: any): any;
+    isTextIncludesEncryptionJoiner(encryptedTokenPayload: any): boolean;
     validator({ ipAddress, user, tokenOwner, reason, userRole }: {
         ipAddress: any;
         user: any;
