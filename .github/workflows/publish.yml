@@ -1,6 +1,7 @@
 name: Publish
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows:
       - Bump Version
@@ -17,7 +18,7 @@ jobs:
     # Bump Version pushes the tag with GITHUB_TOKEN, and such pushes never
     # trigger workflows, so this cannot listen on `push: tags`. Only run when
     # the bump actually succeeded.
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
 
     steps:
       - name: Checkout repo
@@ -43,6 +44,19 @@ jobs:
         with:
           node-version: '20'
           registry-url: 'https://registry.npmjs.org'
+
+      # npm answers an unauthorised publish with 404, which reads as "package
+      # missing" rather than "bad token". Fail earlier, with a clearer message.
+      - name: Verify npm credentials
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error::NPM_TOKEN secret is missing or empty." >&2
+            exit 1
+          fi
+          echo "Authenticated to npm as: $(npm whoami)"
 
       - name: Install dependencies
         run: npm ci
